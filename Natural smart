@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Natural Smart - Chitosan Filtration Simulator</title>
+
+<style>
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: linear-gradient(135deg, #0b3d2e, #145c43);
+    color: white;
+    overflow: hidden;
+}
+
+.screen {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+}
+
+h1 { font-size: 40px; margin: 5px; }
+h2 { font-weight: normal; opacity: 0.9; }
+
+button {
+    padding: 12px 20px;
+    border: none;
+    border-radius: 25px;
+    background: #00c27a;
+    color: white;
+    cursor: pointer;
+    font-size: 16px;
+    margin: 10px;
+}
+
+button:hover { transform: scale(1.05); }
+
+#sim { display: none; }
+
+.panel {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    width: 260px;
+    background: rgba(255,255,255,0.08);
+    padding: 15px;
+    border-radius: 15px;
+}
+
+.container {
+    position: absolute;
+    width: 220px;
+    height: 420px;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    border: 4px solid rgba(255,255,255,0.3);
+    border-radius: 20px;
+    overflow: hidden;
+    background: rgba(255,255,255,0.05);
+}
+
+.layer {
+    position: absolute;
+    width: 100%;
+}
+
+.sand { height: 25%; bottom: 30%; background: #c2a878; }
+.chitosan { height: 20%; bottom: 10%; background: #6ee7a8; }
+.gravel { height: 10%; bottom: 0; background: #888; }
+
+.water {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    top: 0;
+    transition: all 1s;
+}
+
+.drop {
+    position: absolute;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    animation: fall linear infinite;
+}
+
+@keyframes fall {
+    from { transform: translateY(-50px); }
+    to { transform: translateY(500px); }
+}
+
+.label {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    font-size: 12px;
+    opacity: 0.8;
+}
+
+.bar {
+    width: 100%;
+    height: 10px;
+    background: rgba(255,255,255,0.2);
+    border-radius: 10px;
+    overflow: hidden;
+    margin-top: 10px;
+}
+
+.fill {
+    height: 100%;
+    width: 0%;
+    background: #00e0a0;
+    transition: 1s;
+}
+
+.popup {
+    position: absolute;
+    right: 20px;
+    top: 20px;
+    width: 240px;
+    background: rgba(0,0,0,0.6);
+    padding: 12px;
+    border-radius: 12px;
+    display: none;
+}
+</style>
+</head>
+
+<body>
+
+<!-- INTRO -->
+<div class="screen" id="intro">
+    <h1>🌿 Natural Smart</h1>
+    <h2>Chitosan Filtration Simulator</h2>
+    <p>Turning Shell Waste into Clean Water</p>
+    <button onclick="start()">Start Experiment</button>
+</div>
+
+<!-- SIM -->
+<div id="sim">
+
+<div class="panel">
+    <b>Controls</b><br><br>
+
+    Pollution Level
+    <input type="range" min="1" max="100" value="50" id="pollution" oninput="updatePollution()">
+
+    <br><br>
+
+    <button onclick="run()">Start Filtration</button>
+    <button onclick="resetSim()">Reset</button>
+
+    <br><br>
+
+    Cleanliness
+    <div class="bar"><div class="fill" id="fill"></div></div>
+
+    <br>
+    <button onclick="showInfo()">What is Chitosan?</button>
+</div>
+
+<div class="popup" id="popup">
+    <b>Chitosan</b><br><br>
+    A natural polymer made from shrimp/crab shells.<br><br>
+    It removes heavy metals and dirt from water by binding particles together.
+    <br><br>
+    <button onclick="hideInfo()">Close</button>
+</div>
+
+<div class="container">
+    <div class="label">Filtration Column</div>
+
+    <div class="water" id="water"></div>
+
+    <div class="layer sand"></div>
+    <div class="layer chitosan"></div>
+    <div class="layer gravel"></div>
+</div>
+
+</div>
+
+<script>
+
+let pollutionLevel = 50;
+
+function start(){
+    document.getElementById("intro").style.display = "none";
+    document.getElementById("sim").style.display = "block";
+    updateWater();
+}
+
+function updatePollution(){
+    pollutionLevel = document.getElementById("pollution").value;
+    updateWater();
+}
+
+function updateWater(){
+    let water = document.getElementById("water");
+    let intensity = pollutionLevel / 100;
+
+    water.style.background = `rgba(120,80,40,${0.2 + intensity})`;
+
+    createParticles(intensity);
+}
+
+function createParticles(intensity){
+    document.querySelectorAll(".drop").forEach(d => d.remove());
+
+    let count = Math.floor(intensity * 120);
+
+    for(let i=0;i<count;i++){
+        let drop = document.createElement("div");
+        drop.className = "drop";
+        drop.style.left = Math.random()*220 + "px";
+        drop.style.animationDuration = (1 + Math.random()*2) + "s";
+        drop.style.background = `rgba(255,255,255,${Math.random()})`;
+        document.querySelector(".container").appendChild(drop);
+    }
+}
+
+function run(){
+    let fill = document.getElementById("fill");
+    let clean = Math.min(100, pollutionLevel);
+
+    let result = Math.max(10, 100 - clean);
+
+    fill.style.width = result + "%";
+
+    let water = document.getElementById("water");
+    water.style.background = `rgba(0,180,255,0.35)`;
+
+    setTimeout(() => {
+        water.style.background = `rgba(0,220,255,0.55)`;
+    }, 1000);
+}
+
+function resetSim(){
+    document.getElementById("pollution").value = 50;
+    pollutionLevel = 50;
+    document.getElementById("fill").style.width = "0%";
+    updateWater();
+}
+
+function showInfo(){
+    document.getElementById("popup").style.display = "block";
+}
+
+function hideInfo(){
+    document.getElementById("popup").style.display = "none";
+}
+
+</script>
+
+</body>
+</html>
